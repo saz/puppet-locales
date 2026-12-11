@@ -13,33 +13,31 @@ describe 'locales' do
         facts
       end
 
-      describe 'with all defaults' do
-        let(:debian_legacy_location) { '/etc/default/locale' }
-        let(:debian_new_location) { '/etc/locale.conf' }
-        let(:default_file) do
-          case facts[:os]['family'].downcase
+      let(:default_file) do
+        case facts[:os]['family'].downcase
+        when 'debian'
+          case facts[:os]['name'].downcase
           when 'debian'
-            case facts[:os]['name'].downcase
-            when 'debian'
-              if Gem::Version.new(facts[:os]['release']['major']) > Gem::Version.new('12')
-                debian_new_location
-              else
-                debian_legacy_location
-              end
-            when 'ubuntu'
-              if Gem::Version.new(facts[:os]['release']['full']) >= Gem::Version.new('24.04')
-                debian_new_location
-              else
-                debian_legacy_location
-              end
+            if Gem::Version.new(facts[:os]['release']['major']) > Gem::Version.new('12')
+              '/etc/locale.conf'
+            else
+              '/etc/default/locale'
             end
-          when 'sles', 'suse'
-            '/etc/sysconfig/language'
-          else
-            '/etc/locale.conf'
+          when 'ubuntu'
+            if Gem::Version.new(facts[:os]['release']['full']) >= Gem::Version.new('24.04')
+              '/etc/locale.conf'
+            else
+              '/etc/default/locale'
+            end
           end
+        when 'sles', 'suse'
+          '/etc/sysconfig/language'
+        else
+          '/etc/locale.conf'
         end
+      end
 
+      describe 'with all defaults' do
         it { is_expected.to compile.with_all_deps }
 
         it do
@@ -60,18 +58,34 @@ describe 'locales' do
 
           if legacy
             it do
-              is_expected.to contain_file(debian_new_location).with(
+              is_expected.to contain_file('/etc/locale.conf').with(
                 'ensure' => 'absent',
               )
             end
           else
             it do
-              is_expected.to contain_file(debian_legacy_location).with(
+              is_expected.to contain_file('/etc/default/locale').with(
                 'ensure' => 'present',
                 'target' => '../locale.conf',
               )
             end
           end
+        end
+      end
+
+      describe 'with ensure absent' do
+        let(:params) do
+          {
+            'ensure' => 'absent',
+          }
+        end
+
+        it { is_expected.to compile.with_all_deps }
+
+        it do
+          is_expected.to contain_file(default_file).with(
+            'ensure' => 'absent',
+          )
         end
       end
     end

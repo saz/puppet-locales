@@ -118,6 +118,7 @@ class locales (
     }
     /(absent)/: {
       $package_ensure = 'absent'
+      $config_ensure = 'absent'
     }
     default: {
       fail('ensure parameter must be present or absent')
@@ -145,6 +146,12 @@ class locales (
   }
 
   if $locale_gen_cmd {
+    if $config_ensure == 'absent' {
+      $locale_gen_notify = undef
+    } else {
+      $locale_gen_notify = Exec['locale-gen']
+    }
+
     # ALL locales support
     file { $config_file:
       ensure  => $config_ensure,
@@ -152,16 +159,18 @@ class locales (
       group   => 0,
       mode    => '0644',
       require => Package[$package],
-      notify  => Exec['locale-gen'],
+      notify  => $locale_gen_notify,
     }
-    # ALL locales support
-    if $locales == ['ALL'] {
-      File[$config_file] {
-        target => $supported_locales,
-      }
-    } else {
-      File[$config_file] {
-        content => template('locales/locale.gen.erb'),
+    if $config_ensure != 'absent' {
+      # ALL locales support
+      if $locales == ['ALL'] {
+        File[$config_file] {
+          target => $supported_locales,
+        }
+      } else {
+        File[$config_file] {
+          content => template('locales/locale.gen.erb'),
+        }
       }
     }
     exec { 'locale-gen':
@@ -211,7 +220,7 @@ class locales (
     }
   }
 
-  if $update_locale_cmd {
+  if $update_locale_cmd and $ensure == 'present' {
     exec { 'update-locale':
       command     => $update_locale_cmd,
       refreshonly => true,
