@@ -320,4 +320,3 @@ Default value: `true`
 ### <a name="locales--params"></a>`locales::params`
 
 Default params for locales
-
