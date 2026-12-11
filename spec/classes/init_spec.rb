@@ -88,6 +88,22 @@ describe 'locales' do
           )
         end
       end
+
+      describe 'without package management' do
+        let(:params) do
+          {
+            'manage_package' => false,
+          }
+        end
+
+        it { is_expected.to compile.with_all_deps }
+
+        it do
+          is_expected.to contain_file(default_file).with(
+            'ensure' => 'file',
+          )
+        end
+      end
     end
   end
 end
