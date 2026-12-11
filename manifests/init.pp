@@ -129,6 +129,10 @@ class locales (
     package { $package:
       ensure => $package_ensure,
     }
+
+    $package_require = Package[$package]
+  } else {
+    $package_require = undef
   }
 
   if $update_locale_pkg != false {
@@ -158,7 +162,7 @@ class locales (
       owner   => 'root',
       group   => 0,
       mode    => '0644',
-      require => Package[$package],
+      require => $package_require,
       notify  => $locale_gen_notify,
     }
     if $config_ensure != 'absent' {
@@ -177,7 +181,7 @@ class locales (
       command     => $locale_gen_cmd,
       refreshonly => true,
       path        => ['/usr/local/bin', '/usr/bin', '/bin', '/usr/local/sbin', '/usr/sbin', '/sbin'],
-      require     => Package[$package],
+      require     => $package_require,
       #locale-gen with all locales may take a very long time
       timeout     => 900,
     }
