@@ -46,5 +46,14 @@
     }
   ],
   "description": "Manage locales on Linux",
-  "dependencies": []
+  "dependencies": [
+    {
+      "name": "puppetlabs/stdlib",
+      "version_requirement": ">= 9.0.0 < 11.0.0"
+    },
+    {
+      "name": "puppetlabs/augeas_core",
+      "version_requirement": ">= 2.0.0 < 3.0.0"
+    }
+  ]
 }

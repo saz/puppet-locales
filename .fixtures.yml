@@ -1,0 +1,9 @@
+---
+fixtures:
+  forge_modules:
+    stdlib:
+      repo: puppetlabs/stdlib
+      ref: '10.2.0'
+    augeas_core:
+      repo: puppetlabs/augeas_core
+      ref: '2.1.0'

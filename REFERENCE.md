@@ -51,6 +51,7 @@ The following parameters are available in the `locales` class:
 * [`package`](#-locales--package)
 * [`config_file`](#-locales--config_file)
 * [`locale_gen_cmd`](#-locales--locale_gen_cmd)
+* [`config_mode`](#-locales--config_mode)
 * [`language`](#-locales--language)
 * [`root_uses_lang`](#-locales--root_uses_lang)
 * [`installed_languages`](#-locales--installed_languages)
@@ -236,6 +237,22 @@ Command to generate locales.
 Only set this, if your platform is not supported or you know, what you're doing.
 
 Default value: `$locales::params::locale_gen_cmd`
+
+##### <a name="-locales--config_mode"></a>`config_mode`
+
+Data type: `Optional[Enum['template', 'incremental']]`
+
+How to manage the locale configuration file (e.g. `/etc/locale.gen`).
+With `incremental` the file is edited in place: enabled locales that are not
+listed in `locales` are commented out, and the listed locales are enabled or
+added. This keeps the file stable when a package postinst script rewrites it.
+With `template` the whole file is managed from the `locales` parameter.
+Defaults to `incremental` on platforms that run `locale_gen_cmd`, except when
+`locales` is `['ALL']`, and to `template` otherwise.
+`incremental` requires the puppetlabs-augeas_core and puppetlabs-stdlib
+modules, plus the Augeas libraries, Ruby bindings and lenses.
+
+Default value: `undef`
 
 ##### <a name="-locales--language"></a>`language`
 
