@@ -161,6 +161,45 @@ describe 'locales' do
     end
   end
 
+  # On Debian the locales package postinst rewrites /etc/locale.gen on every
+  # upgrade/reconfigure: it comments all enabled locales, appends every
+  # supported locale as a comment and re-enables the debconf selection (which
+  # is derived from the current file). Incremental management must keep the
+  # configured locales enabled and must not replace the file again.
+  if fact('os.family') == 'Debian' && locale_gen_file
+    context 'when the locales package is reconfigured' do
+      let(:manifest) do
+        <<~PUPPET
+          class { 'locales':
+            locales => ['en_US.UTF-8 UTF-8', 'en_GB.UTF-8 UTF-8'],
+          }
+        PUPPET
+      end
+
+      it 'keeps the configured locales and leaves the postinst comments alone' do
+        apply_manifest(manifest, catch_failures: true)
+
+        shell('dpkg-reconfigure -f noninteractive locales', acceptable_exit_codes: [0])
+
+        after_reconfigure = shell('cat /etc/locale.gen').stdout
+        expect(after_reconfigure).to match(%r{^en_US\.UTF-8 UTF-8$})
+        expect(after_reconfigure).to match(%r{^en_GB\.UTF-8 UTF-8$})
+        expect(after_reconfigure).to match(%r{^# en_US\.ISO-8859-15 ISO-8859-15$})
+
+        apply_manifest(manifest, catch_failures: true)
+
+        after_puppet = shell('cat /etc/locale.gen').stdout
+        expect(after_puppet).to match(%r{^en_US\.UTF-8 UTF-8$})
+        expect(after_puppet).to match(%r{^en_GB\.UTF-8 UTF-8$})
+        expect(after_puppet).to match(%r{^# en_US\.ISO-8859-15 ISO-8859-15$})
+
+        locale_a = shell('locale -a').stdout
+        expect(locale_a).to match(%r{^en_US\.utf-?8$}i)
+        expect(locale_a).to match(%r{^en_GB\.utf-?8$}i)
+      end
+    end
+  end
+
   context 'with ensure absent and package management disabled' do
     # The package is left alone on purpose: removing the system libc package
     # on some distributions is not safe. This only verifies that the
