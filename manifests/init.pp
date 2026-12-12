@@ -62,6 +62,16 @@
 # @param locale_gen_cmd
 #   Command to generate locales.
 #   Only set this, if your platform is not supported or you know, what you're doing.
+# @param config_mode
+#   How to manage the locale configuration file (e.g. `/etc/locale.gen`).
+#   With `incremental` the file is edited in place: enabled locales that are not
+#   listed in `locales` are commented out, and the listed locales are enabled or
+#   added. This keeps the file stable when a package postinst script rewrites it.
+#   With `template` the whole file is managed from the `locales` parameter.
+#   Defaults to `incremental` on platforms that run `locale_gen_cmd`, except when
+#   `locales` is `['ALL']`, and to `template` otherwise.
+#   `incremental` requires the puppetlabs-augeas_core and puppetlabs-stdlib
+#   modules, plus the Augeas libraries, Ruby bindings and lenses.
 class locales (
   Array[String]             $locales             = ['en_US.UTF-8 UTF-8', 'de_DE.UTF-8 UTF-8'],
   Enum['present', 'absent'] $ensure              = 'present',
@@ -88,6 +98,7 @@ class locales (
   String                    $package             = $locales::params::package,
   Optional[String]          $config_file         = $locales::params::config_file,
   Optional[String]          $locale_gen_cmd      = $locales::params::locale_gen_cmd,
+  Optional[Enum['template', 'incremental']] $config_mode = undef,
   String                    $default_file        = $locales::params::default_file,
   Variant[Boolean, String]  $update_locale_pkg   = $locales::params::update_locale_pkg,
   Optional[String]          $update_locale_cmd   = $locales::params::update_locale_cmd,
@@ -101,6 +112,25 @@ class locales (
     if $locale != 'ALL' and ! (' ' in $locale) {
       fail("Invalid locale: ${locale}")
     }
+  }
+
+  # Resolve the effective config mode. On platforms where we manage a locale
+  # generation file we default to incremental management, as package postinst
+  # scripts (e.g. Debian's locales) may rewrite the file on upgrades.
+  if $config_mode {
+    $config_mode_real = $config_mode
+  } elsif $locale_gen_cmd and $locales != ['ALL'] {
+    $config_mode_real = 'incremental'
+  } else {
+    $config_mode_real = 'template'
+  }
+
+  if $config_mode == 'incremental' and ! $locale_gen_cmd {
+    fail("config_mode => 'incremental' requires locale_gen_cmd to be set")
+  }
+
+  if $config_mode_real == 'incremental' and $locales == ['ALL'] {
+    fail("config_mode => 'incremental' cannot be combined with locales => ['ALL']")
   }
 
   case $ensure {
@@ -157,6 +187,14 @@ class locales (
       $locale_gen_notify = Exec['locale-gen']
     }
 
+    # In incremental mode the content is changed by the augeas and file_line
+    # resources below, so the file resource itself must not trigger locale-gen.
+    if $config_mode_real == 'incremental' {
+      $config_file_notify = undef
+    } else {
+      $config_file_notify = $locale_gen_notify
+    }
+
     # ALL locales support
     file { $config_file:
       ensure  => $config_ensure,
@@ -164,7 +202,7 @@ class locales (
       group   => 0,
       mode    => '0644',
       require => $package_require,
-      notify  => $locale_gen_notify,
+      notify  => $config_file_notify,
     }
     if $config_ensure != 'absent' {
       # ALL locales support
@@ -172,9 +210,39 @@ class locales (
         File[$config_file] {
           target => $supported_locales,
         }
-      } else {
+      } elsif $config_mode_real == 'template' {
         File[$config_file] {
           content => template('locales/locale.gen.erb'),
+        }
+      } else {
+        # Manage the file incrementally so package postinst scripts that
+        # rewrite it (e.g. Debian's locales) do not cause a full replacement.
+        # Empty lines are nodes with an empty label in the Simplelines lens and
+        # must be left alone, otherwise they would be rewritten on every run.
+        $keep = $locales.map | String $locale | { ". != '${locale}'" }
+        $selector = (["label() != '#comment'", "label() != ''"] + $keep).join(' and ')
+        $augeas_changes = ["rename *[${selector}] #comment"]
+        $augeas_title = "locales::${config_file}"
+
+        augeas { $augeas_title:
+          lens    => 'Simplelines.lns',
+          incl    => $config_file,
+          context => "/files${config_file}",
+          changes => $augeas_changes,
+          require => File[$config_file],
+          notify  => Exec['locale-gen'],
+        }
+
+        $locales.each | String $locale | {
+          # Match the locale literally; only dots need escaping for the regex.
+          $locale_match = regsubst($locale, '\.', '[.]', 'G')
+          file_line { "locales::${config_file}[${locale}]":
+            path    => $config_file,
+            line    => $locale,
+            match   => "^\\s*#?\\s*${locale_match}\\s*$",
+            require => [File[$config_file], Augeas[$augeas_title]],
+            notify  => Exec['locale-gen'],
+          }
         }
       }
     }
