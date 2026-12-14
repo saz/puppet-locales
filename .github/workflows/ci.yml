@@ -31,7 +31,7 @@ on:
       beaker_staging_version:
         description: |-
           The package version we want to test.
-          Only used when beaker_collection = staging
+          Only used for beaker_collection = staging
         required: false
         type: string
 
