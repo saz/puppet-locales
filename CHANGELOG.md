@@ -4,6 +4,32 @@ All notable changes to this project will be documented in this file.
 Each new release typically also includes the latest modulesync defaults.
 These should not affect the functionality of the module.
 
+## [v6.0.0](https://github.com/saz/puppet-locales/tree/v6.0.0) (2026-12-15)
+
+[Full Changelog](https://github.com/saz/puppet-locales/compare/v5.0.0...v6.0.0)
+
+**Breaking changes:**
+
+- Add incremental locale.gen management [\#107](https://github.com/saz/puppet-locales/pull/107) ([saz](https://github.com/saz))
+- drop EOL Debian and Ubuntu OS [\#101](https://github.com/saz/puppet-locales/pull/101) ([saz](https://github.com/saz))
+
+**Implemented enhancements:**
+
+- Add acceptance tests [\#103](https://github.com/saz/puppet-locales/pull/103) ([saz](https://github.com/saz))
+- add support for openvox 9 [\#102](https://github.com/saz/puppet-locales/pull/102) ([saz](https://github.com/saz))
+- Add Ubuntu 26.04 support [\#99](https://github.com/saz/puppet-locales/pull/99) ([mpdude](https://github.com/mpdude))
+
+**Fixed bugs:**
+
+- Fix manage\_package false handling [\#105](https://github.com/saz/puppet-locales/pull/105) ([saz](https://github.com/saz))
+- Fix ensure absent with locale\_gen\_cmd [\#104](https://github.com/saz/puppet-locales/pull/104) ([saz](https://github.com/saz))
+- Fix validation [\#98](https://github.com/saz/puppet-locales/pull/98) ([robbevl](https://github.com/robbevl))
+
+**Closed issues:**
+
+- Add Debian 13 support [\#90](https://github.com/saz/puppet-locales/issues/90)
+- locales package upgrades overwrites /etc/locale.gen [\#89](https://github.com/saz/puppet-locales/issues/89)
+
 ## [v5.0.0](https://github.com/saz/puppet-locales/tree/v5.0.0) (2025-10-21)
 
 [Full Changelog](https://github.com/saz/puppet-locales/compare/v4.1.0...v5.0.0)
